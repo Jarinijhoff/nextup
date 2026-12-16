@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Plan je feest | Demo zaalagenda</title>
+<meta name="claude:search" content="Klikbare demo van een feestaanvraag voor een café met zaal, met een verzonnen voorbeeldzaak. De gast draait rond in een 3D-model van de zaal met tafels of statafels, kiest soort feest, aantal gasten, datum, dagdeel en arrangement en ziet meteen een prijsindicatie. Een tweede weergave toont de eigenaar een telefoonapp met aanvragen, opties en een kalender. Ook wel zaalagenda, zaalverhuur of partyplanner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Huisstijl van de zaak: per zaak alleen dit blok wisselen. */
+:root{
+  --bg:#ffffff;
+  --zacht:#f4f3f0;
+  --ink:#121212;
+  --muted:#62615d;
+  --line:#e4e2dd;
+  --knop:#121212;
+  --knop-ink:#ffffff;
+  --vrij:#1f7a47;
+  --optie:#b07514;
+  --bezet:#cfcdc7;
+  --font:"Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --r:10px;
+}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font);overflow-x:clip}
+button,input,select,textarea,output{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+h1,h2,h3{font-weight:700;letter-spacing:-0.035em;line-height:1.05;margin:0}
+.klein{font-size:14px;color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+
+/* Demo-strook */
+.strook{background:var(--zacht);border-bottom:1px solid var(--line);font-size:13.5px;padding:7px 16px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;justify-content:space-between}
+.strook-r{display:flex;gap:14px;align-items:center}
+.wissel{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:999px;padding:2px}
+.wissel button{background:none;border:0;padding:4px 14px;border-radius:999px;font-size:13.5px;font-weight:500}
+.wissel button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.reset{background:none;border:0;text-decoration:underline;font-size:13.5px;padding:0;color:var(--muted)}
+
+.kop{max-width:1240px;margin:0 auto;padding:18px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.merk b{font-weight:700;font-size:18px;letter-spacing:-0.02em;display:block;line-height:1.2}
+.merk span{font-size:13px;color:var(--muted)}
+.kop a{color:var(--ink);font-size:14px;font-weight:500;white-space:nowrap}
+
+/* Opening */
+.held-kop{display:grid;gap:14px;padding-top:18px;padding-bottom:22px}
+@media (min-width:900px){.held-kop{grid-template-columns:minmax(0,1fr) minmax(0,420px);align-items:end;gap:48px;padding-top:30px}}
+.held h1{font-size:clamp(44px,7vw,80px);letter-spacing:-0.045em;line-height:.98}
+.bovenkop{font-size:14px;color:var(--muted);margin:0 0 10px;font-weight:500}
+.lead{font-size:17px;color:var(--muted);margin:0}
+
+.viewer-plek{position:relative}
+.viewer{position:relative;height:clamp(380px,62vh,640px);background:#ebe9e4;border-radius:14px;overflow:hidden;touch-action:none}
+.viewer canvas{display:block;width:100%;height:100%;cursor:grab}
+.viewer canvas:active{cursor:grabbing}
+.laden{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:15px;margin:0}
+.v-balk{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}
+@media (min-width:900px){.v-balk{position:absolute;left:16px;bottom:16px;margin:0;box-shadow:0 1px 2px rgba(0,0,0,.06)}}
+.seg{display:inline-flex;background:var(--zacht);border-radius:8px;padding:3px}
+.seg button{background:none;border:0;padding:7px 12px;border-radius:6px;font-size:14px;font-weight:500}
+.seg button[aria-pressed="true"]{background:#fff;box-shadow:0 0 0 1px var(--line);font-weight:600}
+.gasten{display:flex;align-items:center;gap:8px}
+.gasten label{font-size:13px;color:var(--muted);margin:0;font-weight:500}
+.gasten button{width:36px;height:36px;border:1px solid var(--line);background:#fff;border-radius:8px;font-size:18px;line-height:1}
+.gasten output{font-weight:700;font-size:20px;min-width:38px;text-align:center}
+.gasten input[type=range]{width:130px;accent-color:var(--ink)}
+.v-knop{background:#fff;border:1px solid var(--line);border-radius:8px;height:36px;padding:0 12px;font-size:14px;font-weight:500;display:inline-flex;gap:6px;align-items:center}
+.v-knop[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.v-onder{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 24px;padding-top:12px;padding-bottom:48px}
+.meter{display:flex;align-items:center;gap:12px;font-size:15px;font-weight:600;margin:0}
+.meter .balk{width:120px;height:6px;background:var(--line);border-radius:3px;overflow:hidden;flex:none}
+.meter .balk i{display:block;height:100%;background:var(--ink)}
+.meter .balk.vol i{background:#c0392b}
+.meter.vol{color:#b0281a}
+
+/* Boeken */
+.boek{display:grid;gap:32px;padding-bottom:120px}
+@media (min-width:980px){.boek{grid-template-columns:minmax(0,1fr) 340px;gap:56px;align-items:start;padding-bottom:80px}}
+.stap{border-top:1px solid var(--line);padding:26px 0 34px;display:grid;gap:16px}
+@media (min-width:760px){.stap{grid-template-columns:210px minmax(0,1fr);gap:28px}}
+.stap-kop .nr{font-size:13px;color:var(--muted);display:block;margin-bottom:6px;font-weight:500}
+.stap-kop h2{font-size:28px}
+.stap-kop p{font-size:14px;color:var(--muted);margin:10px 0 0;max-width:22em}
+
+.soorten{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media (min-width:1100px){.soorten{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.soort{border:1px solid var(--line);background:#fff;padding:13px 14px;text-align:left;border-radius:var(--r);min-height:78px;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+.soort:hover{border-color:#bdbab3}
+.soort b{font-size:15.5px;font-weight:600;line-height:1.25}
+.soort span{font-size:13px;color:var(--muted)}
+.soort[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.soort[aria-pressed="true"] span{color:#bdbbb6}
+.tip{font-size:14px;margin:12px 0 0;background:var(--zacht);padding:10px 12px;border-radius:8px}
+
+.maandkop{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.maandkop h3{font-size:20px;text-transform:capitalize;letter-spacing:-0.02em}
+.pijl{width:40px;height:40px;border:1px solid var(--line);background:#fff;border-radius:8px;font-size:17px}
+.pijl:disabled{opacity:.35;cursor:default}
+.kal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.kal .wd{font-size:12px;color:var(--muted);padding:0 0 4px 4px;font-weight:500}
+.dag{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 6px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:8px;min-height:56px;text-align:left}
+.dag:hover:not(:disabled){border-color:#9e9b94}
+.dag[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.dag:disabled{background:transparent;border-color:transparent;color:#bab7b0;cursor:default}
+.dag .n{font-weight:600;font-size:15px;line-height:1}
+.dag.vol .n{text-decoration:line-through;color:var(--muted)}
+.balkjes{display:flex;gap:3px;width:100%}
+.balkjes i{flex:1;height:4px;max-width:18px;border-radius:2px}
+.s-vrij{background:var(--vrij)}.s-optie{background:var(--optie)}.s-bezet{background:var(--bezet)}
+.legenda{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin-top:10px}
+.legenda span{display:inline-flex;align-items:center;gap:6px}
+.legenda i{width:14px;height:4px;border-radius:2px;display:inline-block}
+.dagdelen{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.dagdeel{border:1px solid var(--line);background:#fff;border-radius:var(--r);padding:12px 14px;text-align:left}
+.dagdeel b{display:block;font-weight:600}
+.dagdeel span{font-size:14px}
+.dagdeel[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.dagdeel:disabled{cursor:default;opacity:.55}
+.st{font-weight:500}.st.vrij{color:var(--vrij)}.st.optie{color:var(--optie)}.st.bezet{color:var(--muted)}
+
+.arr{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.arr button{width:100%;display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:12px;align-items:start;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px;text-align:left}
+.arr button:hover{border-color:#bdbab3}
+.arr button[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.rondje{width:18px;height:18px;border:1.5px solid #8d8a83;border-radius:50%;margin-top:2px;display:grid;place-items:center}
+[aria-pressed="true"] .rondje{border-color:var(--ink)}
+[aria-pressed="true"] .rondje::after{content:"";width:9px;height:9px;border-radius:50%;background:var(--ink)}
+.arr .naam{font-weight:600;font-size:16px;display:block}
+.arr .oms{font-size:14px;color:var(--muted);display:block;margin-top:2px}
+.arr .prijs{text-align:right;font-weight:600;white-space:nowrap}
+.arr .prijs small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.arr button:disabled{cursor:default;opacity:.45}
+
+.velden{display:grid;gap:14px}
+@media (min-width:600px){.velden{grid-template-columns:1fr 1fr}.velden .breed{grid-column:1/-1}}
+label{display:block;font-weight:500;font-size:14.5px;margin-bottom:5px}
+input[type=text],input[type=email],input[type=tel],input[type=date],input[type=url],textarea,select{width:100%;padding:11px 12px;border:1px solid #cfccc5;border-radius:8px;background:#fff;font-size:16px}
+input:focus,textarea:focus,select:focus{border-color:var(--ink);outline:none;box-shadow:0 0 0 3px #e4e2dd}
+textarea{min-height:90px;resize:vertical}
+.vink{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:14px;color:var(--muted)}
+.vink input{margin-top:3px;width:18px;height:18px;accent-color:var(--ink);flex:none}
+.knop{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--knop);color:var(--knop-ink);border:0;border-radius:999px;padding:14px 26px;font-weight:600;font-size:16px;text-decoration:none}
+.knop:hover{background:#333}
+.knop.licht{background:#fff;color:var(--ink);border:1px solid #cfccc5}
+.knop.licht:hover{border-color:var(--ink)}
+.knop.klein{padding:10px 16px;font-size:14.5px}
+.fout{color:#b0281a;font-size:14px;margin:10px 0 0;font-weight:500}
+
+.bon{border:1px solid var(--line);border-radius:14px;padding:22px}
+@media (min-width:980px){.bon{position:sticky;top:16px}}
+.bon h2{font-size:22px;margin-bottom:12px}
+.bon dl{margin:0;display:grid;grid-template-columns:auto 1fr;font-size:15px}
+.bon dt,.bon dd{padding:8px 0;border-bottom:1px solid var(--line)}
+.bon dt{color:var(--muted)}
+.bon dd{margin:0;font-weight:500;text-align:right}
+.bon .leeg{color:#a9a69f;font-weight:400}
+.totaal{margin-top:18px}
+.totaal .bedrag{font-size:44px;font-weight:700;letter-spacing:-0.04em;line-height:1}
+.totaal ul{font-size:14px;margin:10px 0 0;padding:0;list-style:none;color:var(--muted)}
+.totaal li{display:flex;justify-content:space-between;gap:8px}
+.totaal p{margin:10px 0 0;font-size:13px;color:var(--muted)}
+
+.mbalk{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center;gap:12px;z-index:5}
+.mbalk b{font-size:22px;font-weight:700;letter-spacing:-0.03em;line-height:1;display:block}
+.mbalk span{font-size:13px;color:var(--muted);display:block;margin-top:3px}
+.mbalk .knop{padding:11px 18px;font-size:15px;flex:none}
+@media (min-width:980px){.mbalk{display:none}}
+
+.klaar{display:grid;gap:36px;padding:30px 0 80px}
+@media (min-width:980px){.klaar{grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:56px}}
+.klaar h1{font-size:clamp(40px,6vw,68px);letter-spacing:-0.045em}
+.volgorde{list-style:none;padding:0;margin:28px 0 0;border-top:1px solid var(--line)}
+.volgorde li{display:grid;grid-template-columns:36px 1fr;padding:14px 0;border-bottom:1px solid var(--line)}
+.volgorde li span:first-child{font-weight:700;color:var(--muted)}
+.mail{border:1px solid var(--line);border-radius:14px;padding:18px 20px;font-size:15px;white-space:pre-line}
+.mail .van{font-size:13px;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:12px;white-space:normal}
+
+/* Eigenaar */
+.eig{display:grid;gap:32px;padding:32px 20px 60px}
+@media (min-width:900px){.eig{grid-template-columns:minmax(0,1fr) 400px;gap:64px;align-items:start;padding-top:48px}}
+.eig h1{font-size:clamp(40px,6vw,68px);letter-spacing:-0.045em}
+.punten{list-style:none;padding:0;margin:28px 0 0;border-top:1px solid var(--line);max-width:30em}
+.punten li{padding:12px 0;border-bottom:1px solid var(--line)}
+.telefoon{background:#fff;border:10px solid var(--ink);border-radius:44px;height:800px;overflow:hidden}
+.app{display:flex;flex-direction:column;height:100%}
+.app-kop{padding:22px 18px 10px}
+.app-kop h2{font-size:30px}
+.app-kop small{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.app-inhoud{flex:1;overflow:auto;padding:0 18px 18px}
+.terug{background:none;border:0;padding:0;font-weight:600;font-size:15px;margin-bottom:6px}
+.push{margin:4px 12px 10px;background:var(--zacht);border-radius:16px;padding:11px 13px;display:grid;grid-template-columns:30px 1fr;gap:10px;font-size:14px;animation:in .5s ease-out both}
+.push .ico{width:30px;height:30px;border-radius:8px;background:var(--ink);display:grid;place-items:center}
+.push small{display:block;color:var(--muted);font-size:12px}
+.push b{display:block;font-weight:600}
+@keyframes in{from{transform:translateY(-14px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.push{animation:none}}
+.waarsch{font-size:14px;color:#b0281a;font-weight:600;margin:0 0 10px}
+.cijfers{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+.cijfers div{padding:9px 10px;font-size:13px;color:var(--muted);background:var(--zacht);border-radius:10px}
+.cijfers b{display:block;font-size:26px;color:var(--ink);font-weight:700;letter-spacing:-0.03em;line-height:1.1}
+.lijst{list-style:none;margin:0;padding:0}
+.lijst li{border-bottom:1px solid var(--line)}
+.lijst button{width:100%;background:none;border:0;text-align:left;padding:13px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}
+.lijst .wie{font-weight:600}
+.lijst .wat{font-size:14px;color:var(--muted);grid-column:1}
+.lijst .tijd{font-size:13px;grid-column:1/-1;color:var(--muted)}
+.lijst .tijd.laat{color:#b0281a;font-weight:600}
+.pil{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap;align-self:start;display:inline-block}
+.lijst .pil{grid-row:1;grid-column:2}
+.p-nieuw{background:var(--ink);color:#fff}
+.p-beantwoord{background:var(--zacht)}
+.p-optie{background:#f6e7c8;color:#6a4508}
+.p-geboekt{background:#dbeee1;color:#165a33}
+.p-afgewezen{color:var(--muted);border:1px solid var(--line)}
+.detail h3{font-size:26px;margin:4px 0 8px}
+.detail dl{display:grid;grid-template-columns:auto 1fr;margin:12px 0 16px;font-size:15px}
+.detail dt,.detail dd{padding:7px 0;border-bottom:1px solid var(--line)}
+.detail dt{color:var(--muted);padding-right:12px}
+.detail dd{margin:0;font-weight:500}
+.acties{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.acties .knop{width:100%}
+.paneel{margin-top:16px;border-top:1px solid var(--line);padding-top:14px;display:grid;gap:10px}
+.kallijst{list-style:none;margin:0;padding:0}
+.kallijst li{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.kallijst .wk{font-weight:500;font-size:15px}
+.tik{border:0;border-radius:8px;padding:8px 9px;min-width:104px;font-weight:500;font-size:13px;text-align:left}
+.tik.vrij{background:#dbeee1;color:#165a33}
+.tik.optie{background:#f6e7c8;color:#6a4508}
+.tik.bezet{background:#ebe9e4}
+.tabbar{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);background:#fff;padding:6px 0 10px}
+.tabbar button{background:none;border:0;display:grid;justify-items:center;gap:2px;font-size:12px;font-weight:500;color:var(--muted);padding:4px}
+.tabbar button[aria-selected="true"]{color:var(--ink);font-weight:700}
+.instel{display:grid;gap:18px;padding-top:8px}
+@media (max-width:899px){
+  .eig{padding-top:20px}
+  .telefoon{border:0;border-radius:0;height:auto;overflow:visible;margin:0 -20px}
+  .app{height:auto}
+  .app-inhoud{overflow:visible;padding-bottom:24px}
+  .tabbar{position:sticky;bottom:0;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+}
+footer{max-width:1240px;margin:0 auto;padding:0 20px 110px;font-size:13px;color:var(--muted)}
+@media (min-width:980px){footer{padding-bottom:40px}}
+body.eigenaar .kop{display:none}
+</style>
+</head>
+<body>
+
+<div class="strook" role="region" aria-label="Over deze demo">
+  <span><b>Demo van NextUp Solutions.</b> De zaak, de prijzen en de aanvragen zijn verzonnen. Er wordt niets verstuurd.</span>
+  <span class="strook-r">
+    <span class="wissel" role="group" aria-label="Bekijk als">
+      <button type="button" data-view="gast" aria-pressed="true">Gast</button>
+      <button type="button" data-view="eigenaar" aria-pressed="false">Eigenaar</button>
+    </span>
+    <button type="button" class="reset" id="reset">Demo opnieuw</button>
+  </span>
+</div>
+
+<header class="kop">
+  <div class="merk"><b id="merkNaam"></b><span id="merkSub"></span></div>
+  <a href="#" onclick="return false">Terug naar de site</a>
+</header>
+
+<main id="app"><p class="wrap klein">Pagina laden…</p></main>
+<div id="r-mbalk"></div>
+
+<footer>Dit is een voorbeeld. De Voorbeeldhoeve bestaat niet. De pagina laat zien hoe een feestaanvraag kan werken voor een café met zaal of een partycentrum.</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+{
+/* ---------- Voorbeeldgegevens (verzonnen, per zaak te vervangen) ---------- */
+const ZAAK = {naam:"De Voorbeeldhoeve", sub:"Café en feestzaal in Voorbeelddorp", capTafel:80, capStaand:120, minZonderHuur:40, zaalhuur:150, reactie:"meestal dezelfde dag"};
+const SOORTEN = [
+  {id:"verjaardag", label:"Verjaardag of jubileum", sub:"Feest, borrel of diner", opst:"staand"},
+  {id:"bruiloft", label:"Bruiloft of receptie", sub:"Ook alleen de avond", opst:"staand"},
+  {id:"koffietafel", label:"Koffietafel na een uitvaart", sub:"Ook op korte termijn", opst:"tafel"},
+  {id:"zakelijk", label:"Bedrijfsfeest of borrel", sub:"Met of zonder diner", opst:"staand"},
+  {id:"anders", label:"Iets anders", sub:"Vertel het ons", opst:null}
+];
+const ARR = [
+  {id:"koffie", naam:"Koffie en gebak", oms:"Koffie, thee en een stuk gebak bij ontvangst. Drankjes daarna op rekening.", pp:7.5, soorten:["verjaardag","bruiloft","anders"], dagdelen:["middag","avond"], min:15},
+  {id:"borrel", naam:"Borrel, 3 uur", oms:"Bier, wijn en fris van de tap, met twee rondes bittergarnituur.", pp:24.5, soorten:["verjaardag","bruiloft","zakelijk","anders"], dagdelen:["middag","avond"], min:20},
+  {id:"feest", naam:"Feestavond, 5 uur", oms:"Onbeperkt bier, wijn en fris, hapjes de hele avond en een late snack.", pp:39.5, soorten:["verjaardag","bruiloft","zakelijk","anders"], dagdelen:["avond"], min:30},
+  {id:"buffet", naam:"Buffet en feestavond", oms:"Warm en koud buffet, daarna de feestavond van 5 uur.", pp:54.5, soorten:["verjaardag","bruiloft","zakelijk","anders"], dagdelen:["avond"], min:30},
+  {id:"koffietafel", naam:"Koffietafel", oms:"Koffie, thee, belegde broodjes, krentenbollen en een kop soep.", pp:14.5, soorten:["koffietafel"], dagdelen:["middag"], min:10},
+  {id:"condoleance", naam:"Condoleance met drankje", oms:"Koffie en thee bij binnenkomst, na afloop een drankje en een hapje.", pp:11, soorten:["koffietafel"], dagdelen:["middag","avond"], min:10}
+];
+const DAGDELEN = {middag:"Middag, 12 tot 17 uur", avond:"Avond, vanaf 19 uur"};
+
+/* ---------- Hulpjes ---------- */
+const euro = n => new Intl.NumberFormat("nl-NL",{style:"currency",currency:"EUR",minimumFractionDigits:n%1?2:0}).format(n);
+const esc = s => String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const iso = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const vanIso = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y,m-1,d); };
+const plusDagen = (d,n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const vandaag = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
+const lang = s => vanIso(s).toLocaleDateString("nl-NL",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+const kort = s => vanIso(s).toLocaleDateString("nl-NL",{weekday:"short",day:"numeric",month:"short"});
+const soortVan = id => SOORTEN.find(s=>s.id===id) || {};
+const arrVan = id => ARR.find(a=>a.id===id);
+const opstTekst = o => o==="tafel" ? "aan tafel" : "staand";
+const voornaam = n => String(n).trim().split(" ")[0];
+
+function hash(str){ let h = 2166136261; for (const c of str){ h ^= c.charCodeAt(0); h = Math.imul(h,16777619); } return (h>>>0)/4294967295; }
+function basisStatus(d, dd){
+  const wd = vanIso(d).getDay(), r = hash(d+dd), weekend = wd===5 || wd===6;
+  if (dd==="avond") { if (weekend) return r<.42?"bezet":r<.58?"optie":"vrij"; return r<.08?"bezet":r<.14?"optie":"vrij"; }
+  if (wd===6 || wd===0) return r<.22?"bezet":r<.3?"optie":"vrij";
+  return r<.06?"bezet":r<.1?"optie":"vrij";
+}
+
+/* ---------- Status ---------- */
+const OPSLAG = "zaalagenda-demo-v3";
+function beginStatus(){
+  const t = vandaag(), za = plusDagen(t, ((6 - t.getDay() + 7) % 7) || 7), nu = Date.now(), uur = 3600e3;
+  const aanvragen = [
+    {id:"a1", naam:"Familie Bakker (voorbeeld)", email:"bakker@voorbeeld.nl", tel:"", soort:"verjaardag", aantal:70, opst:"staand", datum:iso(plusDagen(za,21)), dagdeel:"avond", arr:"feest", opm:"Mijn vader wordt 60. Graag een plek voor een dj.", status:"nieuw", ontvangen:nu-3.3*uur},
+    {id:"a2", naam:"Familie Smits (voorbeeld)", email:"smits@voorbeeld.nl", tel:"", soort:"koffietafel", aantal:45, opst:"tafel", datum:iso(plusDagen(t,3)), dagdeel:"middag", arr:"koffietafel", opm:"Na de uitvaart, rond half drie.", status:"nieuw", ontvangen:nu-0.4*uur},
+    {id:"a3", naam:"Bouwbedrijf Voorbeeld", email:"info@voorbeeld.nl", tel:"", soort:"zakelijk", aantal:35, opst:"staand", datum:iso(plusDagen(t,30)), dagdeel:"avond", arr:"borrel", opm:"Nieuwjaarsborrel.", status:"optie", optieTot:iso(plusDagen(t,5)), ontvangen:nu-50*uur},
+    {id:"a4", naam:"L. en S. (voorbeeld)", email:"bruiloft@voorbeeld.nl", tel:"", soort:"bruiloft", aantal:110, opst:"staand", datum:iso(plusDagen(za,119)), dagdeel:"avond", arr:"buffet", opm:"Receptie en feest na het trouwen.", status:"geboekt", aanbetaald:true, ontvangen:nu-200*uur}
+  ];
+  const over = {};
+  over[aanvragen[2].datum+"|avond"]="optie"; over[aanvragen[3].datum+"|avond"]="bezet";
+  over[aanvragen[0].datum+"|avond"]="vrij"; over[aanvragen[1].datum+"|middag"]="vrij";
+  return {view:"gast", soort:null, aantal:60, opst:"staand", opstHand:false, draaien:true, datum:null, dagdeel:null, arr:null, maand:0,
+          verstuurd:null, prijsModus:"pp", over, aanvragen, open:null, paneel:null, tab:"aanvragen", kalMaand:0, fout:""};
+}
+let S;
+try { S = JSON.parse(localStorage.getItem(OPSLAG)) || beginStatus(); } catch(e){ S = beginStatus(); }
+const bewaar = () => { try { localStorage.setItem(OPSLAG, JSON.stringify(S)); } catch(e){} };
+const status = (d,dd) => S.over[d+"|"+dd] || basisStatus(d,dd);
+const cap = () => S.opst==="tafel" ? ZAAK.capTafel : ZAAK.capStaand;
+
+function berekening(src){
+  const x = src || S, a = arrVan(x.arr); if (!a) return null;
+  const n = Math.max(x.aantal, a.min);
+  const regels = [[`${n} x ${euro(a.pp)}`, n*a.pp]];
+  if (x.soort!=="koffietafel" && x.aantal < ZAAK.minZonderHuur) regels.push(["Zaalhuur, onder "+ZAAK.minZonderHuur+" gasten", ZAAK.zaalhuur]);
+  return {regels, totaal: regels.reduce((s,r)=>s+r[1],0)};
+}
+
+/* ---------- Indeling van de zaal (meters, midden van de zaal is 0,0) ---------- */
+const TAFELRIJEN = [-1.9, 0.5, 2.9], PER_RIJ = 5;
+const STATAFELS = (() => { const p = [];
+  for (const z of [-1.6,0.6,2.8,4.25]) for (const x of [-6.3,-4.3,-2.3,-0.3]) p.push([x,z]);
+  for (const z of [2.2,4.1]) for (const x of [1.9,3.9,5.9]) p.push([x,z]);
+  return p.sort((a,b)=>a[1]-b[1] || a[0]-b[0]); })();
+function indeling(){
+  if (S.opst==="tafel"){
+    const plaatsen = Math.min(S.aantal, ZAAK.capTafel), tafels = Math.ceil(plaatsen/6);
+    return {plaatsen, eenheden:tafels, tekst:`${plaatsen} gasten aan ${tafels} tafels`};
+  }
+  const plaatsen = Math.min(S.aantal, ZAAK.capStaand), tafels = Math.min(Math.ceil(plaatsen/8), STATAFELS.length);
+  return {plaatsen, eenheden:tafels, tekst:`${plaatsen} gasten rond ${tafels} statafels, met dansvloer`};
+}
+
+/* ---------- 3D-zaal ---------- */
+let V = null;
+function rnd(seed){ return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function stop3D(){ if (!V) return; cancelAnimationFrame(V.raf); V.ro.disconnect(); V.io.disconnect(); V.ctl.dispose(); V.r.dispose(); V = null; }
+
+function start3D(){
+  stop3D();
+  const host = document.getElementById("viewer");
+  if (!host) return;
+  if (!window.THREE || !THREE.OrbitControls){ host.querySelector(".laden").textContent = "De 3D-weergave kon niet laden. De rest van de pagina werkt wel."; return; }
+  let r;
+  try { r = new THREE.WebGLRenderer({antialias:true}); } catch(e){ host.querySelector(".laden").textContent = "Je browser kan deze 3D-weergave niet tonen."; return; }
+  const T3 = THREE;
+  r.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+  r.outputEncoding = T3.sRGBEncoding;
+  r.toneMapping = T3.ACESFilmicToneMapping; r.toneMappingExposure = 0.82;
+  r.physicallyCorrectLights = true;
+  r.shadowMap.enabled = true; r.shadowMap.type = T3.PCFSoftShadowMap;
+  host.querySelector(".laden").remove();
+  host.appendChild(r.domElement);
+  r.domElement.setAttribute("aria-label","3D-model van de zaal. Sleep om rond te draaien, scroll of knijp om te zoomen.");
+  r.domElement.setAttribute("role","img");
+
+  const scene = new T3.Scene();
+  scene.background = new T3.Color(0xebe9e4);
+  if (T3.RoomEnvironment){ const pm = new T3.PMREMGenerator(r); scene.environment = pm.fromScene(new T3.RoomEnvironment(), 0.04).texture; pm.dispose(); }
+  const cam = new T3.PerspectiveCamera(36, 1, 0.1, 200);
+  const ctl = new T3.OrbitControls(cam, r.domElement);
+  ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.enablePan = false;
+  ctl.minDistance = 7; ctl.maxDistance = 42; ctl.maxPolarAngle = Math.PI*0.48; ctl.minPolarAngle = 0.15;
+  ctl.autoRotate = S.draaien; ctl.autoRotateSpeed = 0.5;
+  /* scrollen over de zaal scrolt de pagina; zoomen pas na een klik of aanraking */
+  ctl.enableZoom = false;
+  r.domElement.addEventListener("pointerdown", () => { ctl.enableZoom = true; });
+  r.domElement.addEventListener("pointerleave", () => { ctl.enableZoom = false; });
+  ctl.addEventListener("start", () => { if (ctl.autoRotate){ ctl.autoRotate = false; S.draaien = false; bewaar(); const k=document.querySelector("[data-draaien]"); if (k) k.setAttribute("aria-pressed","false"); } });
+
+  /* texturen, getekend in de browser */
+  const tex = (w,h,teken,rep) => { const c=document.createElement("canvas"); c.width=w; c.height=h; teken(c.getContext("2d"),w,h); const t=new T3.CanvasTexture(c); t.encoding=T3.sRGBEncoding; t.wrapS=t.wrapT=T3.RepeatWrapping; t.anisotropy=r.capabilities.getMaxAnisotropy(); if (rep) t.repeat.set(rep[0],rep[1]); return t; };
+  const herhaal = (t,x,y,ox=0) => { const k=t.clone(); k.needsUpdate=true; k.repeat.set(x,y); k.offset.set(ox,0); return k; };
+  const eiken = tex(1024,1024,(g,w,h)=>{ const R=rnd(7), pw=h/22;
+    for (let rij=0; rij<22; rij++){ let x=-R()*240;
+      while (x<w){ const len=170+R()*260, l=46+R()*14, s=30+R()*14, hu=28+R()*7;
+        g.fillStyle=`hsl(${hu},${s}%,${l}%)`; g.fillRect(x,rij*pw,len,pw);
+        g.globalAlpha=.10; g.strokeStyle="#3b2410";
+        for (let k=0;k<7;k++){ const y=rij*pw+R()*pw; g.beginPath(); g.moveTo(x,y); g.bezierCurveTo(x+len*.33,y+R()*5-2.5,x+len*.66,y+R()*5-2.5,x+len,y+R()*4-2); g.lineWidth=.5+R()*1.2; g.stroke(); }
+        g.globalAlpha=1; g.fillStyle="rgba(45,28,12,.6)"; g.fillRect(x,rij*pw,1.5,pw); x+=len; }
+      g.fillStyle="rgba(45,28,12,.55)"; g.fillRect(0,rij*pw,w,1.3); } }, [4,2.5]);
+  const steen = tex(512,512,(g,w,h)=>{ const R=rnd(3), bh=17, bw=54, m=3; g.fillStyle="#bfb4a4"; g.fillRect(0,0,w,h);
+    for (let rij=0; rij*(bh+m)<h; rij++){ const off = rij%2 ? -(bw+m)/2 : 0;
+      for (let x=off; x<w; x+=bw+m){ g.fillStyle=`hsl(${8+R()*14},${38+R()*16}%,${30+R()*13}%)`; g.fillRect(x, rij*(bh+m), bw, bh);
+        g.fillStyle=`rgba(0,0,0,${R()*.14})`; g.fillRect(x, rij*(bh+m)+bh-5, bw, 5);
+        g.fillStyle=`rgba(255,240,220,${R()*.06})`; g.fillRect(x, rij*(bh+m), bw, 4); } } });
+  const pleister = tex(256,256,(g,w,h)=>{ const R=rnd(5); g.fillStyle="#ebe6dc"; g.fillRect(0,0,w,h); for (let i=0;i<2600;i++){ g.fillStyle=`rgba(${R()<.5?"255,255,255":"120,105,85"},${R()*.05})`; g.fillRect(R()*w,R()*h,2+R()*3,2+R()*3); } });
+  const lambris = tex(512,256,(g,w,h)=>{ g.fillStyle="#3d2c1f"; g.fillRect(0,0,w,h); for (let x=0;x<w;x+=64){ g.fillStyle="rgba(0,0,0,.35)"; g.fillRect(x,0,3,h); g.fillStyle="rgba(255,220,180,.06)"; g.fillRect(x+3,0,2,h); g.fillStyle="rgba(0,0,0,.12)"; g.fillRect(x+12,24,40,h-48); } });
+  const dans = tex(512,512,(g,w,h)=>{ for (let i=0;i<8;i++) for (let j=0;j<8;j++){ g.fillStyle=(i+j)%2?"#1c1c1e":"#2a2a2d"; g.fillRect(i*64,j*64,64,64); } g.strokeStyle="rgba(255,255,255,.08)"; for (let i=0;i<=8;i++){ g.beginPath(); g.moveTo(i*64,0); g.lineTo(i*64,h); g.moveTo(0,i*64); g.lineTo(w,i*64); g.stroke(); } }, [1.5,1.1]);
+
+  const M = (o) => new T3.MeshStandardMaterial(Object.assign({envMapIntensity:.55}, o));
+  const mat = {
+    vloer: M({map:eiken, roughness:.62, metalness:0, color:0xd9cfc2}),
+    sokkel: M({color:0x3a3936, roughness:.9}),
+    muurkop: M({color:0x2f2e2c, roughness:.9}),
+    walnoot: M({color:0x4a3121, roughness:.5}),
+    eik: M({color:0x86603a, roughness:.72}),
+    barblad: M({color:0x2a1c13, roughness:.25}),
+    zwart: M({color:0x1b1b1b, roughness:.45, metalness:.6}),
+    messing: M({color:0xc9a25a, roughness:.25, metalness:1}),
+    chroom: M({color:0xdddddd, roughness:.15, metalness:1}),
+    glas: M({color:0xcfe0e6, roughness:.05, metalness:0, transparent:true, opacity:.28, emissive:0xdfeef5, emissiveIntensity:.35}),
+    stof: M({color:0xf2f0eb, roughness:.95}),
+    mens: M({color:0xffffff, roughness:.8}),
+    huid: M({color:0xffffff, roughness:.6}),
+    lamp: M({color:0xfff1d6, emissive:0xffd08a, emissiveIntensity:6}),
+    kap: M({color:0x161616, roughness:.4, metalness:.7, side:T3.DoubleSide}),
+    dans: M({map:dans, roughness:.18, metalness:.1}),
+    speaker: M({color:0x141414, roughness:.7})
+  };
+  const flesKleuren = [0x2f5a2b,0x5a3516,0xd9e4dc,0x1f3d24,0x7a2f1d,0xe8d9a8].map(c=>M({color:c, roughness:.12, metalness:0, transparent:true, opacity:.88}));
+
+  const W = 16, D = 10, H = 3.6, T = 0.22;
+  const zaal = new T3.Group(); scene.add(zaal);
+  const mesh = (geo, m, x, y, z, schaduw=true) => { const o = new T3.Mesh(geo, m); o.position.set(x,y,z); o.castShadow = schaduw; o.receiveShadow = true; return o; };
+  const doos = (w,h,d) => new T3.BoxGeometry(w,h,d);
+
+  /* sokkel en vloer */
+  zaal.add(mesh(doos(W+2*T+0.1, 0.3, D+2*T+0.1), mat.sokkel, 0, -0.15, 0, false));
+  const vloer = mesh(new T3.PlaneGeometry(W, D), mat.vloer, 0, 0.002, 0, false); vloer.rotation.x = -Math.PI/2; zaal.add(vloer);
+  const vang = new T3.Mesh(new T3.PlaneGeometry(80,80), new T3.ShadowMaterial({opacity:.16})); vang.rotation.x=-Math.PI/2; vang.position.y=-0.3; vang.receiveShadow=true; scene.add(vang);
+
+  /* muren met ramen en deur: lokaal loopt de muur langs x, binnenkant is +z */
+  function muur(lengte, binnen, openingen, metLambris){
+    const g = new T3.Group();
+    const stukken = []; let x = 0;
+    const sorted = [...openingen].sort((a,b)=>a.x0-b.x0);
+    for (const o of sorted){ if (o.x0>x) stukken.push({x0:x, x1:o.x0, y0:0, y1:H}); stukken.push({x0:o.x0, x1:o.x1, y0:0, y1:o.y0}); stukken.push({x0:o.x0, x1:o.x1, y0:o.y1, y1:H}); x = o.x1; }
+    if (x<lengte) stukken.push({x0:x, x1:lengte, y0:0, y1:H});
+    for (const s of stukken){ const w=s.x1-s.x0, h=s.y1-s.y0; if (w<=0.001||h<=0.001) continue;
+      const inner = herhaal(binnen, w/2, h/2, s.x0/2); inner.offset.y = s.y0/2;
+      const mats = [mat.muurkop, mat.muurkop, mat.muurkop, mat.muurkop, M({map:inner, roughness:.9}), mat.muurkop];
+      const o = new T3.Mesh(doos(w,h,T), mats); o.position.set(s.x0+w/2, s.y0+h/2, -T/2); o.receiveShadow = true; o.castShadow = true; g.add(o);
+      if (metLambris && s.y0===0){ const lh = Math.min(1.05, h); const lt = herhaal(lambris, w/1.6, 1, s.x0/1.6);
+        g.add(mesh(doos(w,lh,0.025), M({map:lt, roughness:.45}), s.x0+w/2, lh/2, 0.0125, false));
+        if (lh>=1.05) g.add(mesh(doos(w,0.05,0.05), mat.walnoot, s.x0+w/2, 1.075, 0.025, false)); } }
+    for (const o of sorted){ const w=o.x1-o.x0, h=o.y1-o.y0, cx=o.x0+w/2, cy=o.y0+h/2;
+      if (o.deur){ for (const k of [-1,1]){ g.add(mesh(doos(w/2-0.02,h-0.02,0.05), mat.walnoot, cx+k*w/4, cy, -T/2)); g.add(mesh(doos(w/2-0.25, h*0.45, 0.06), mat.glas, cx+k*w/4, cy+h*0.18, -T/2, false)); g.add(mesh(new T3.CylinderGeometry(0.015,0.015,0.35,8), mat.messing, cx+k*0.08, cy, -T/2+0.05)); } continue; }
+      g.add(mesh(new T3.PlaneGeometry(w,h), mat.glas, cx, cy, -T/2, false));
+      const lijst = 0.06;
+      for (const [lw,lh2,lx,ly] of [[w,lijst,cx,o.y0+lijst/2],[w,lijst,cx,o.y1-lijst/2],[lijst,h,o.x0+lijst/2,cy],[lijst,h,o.x1-lijst/2,cy],[lijst*.6,h,cx,cy],[w,lijst*.6,cx,o.y0+h*0.68]])
+        g.add(mesh(doos(lw,lh2,0.08), mat.zwart, lx, ly, -T/2+0.02, false));
+      g.add(mesh(doos(w+0.1,0.04,0.2), mat.walnoot, cx, o.y0-0.02, 0.06, false));
+    }
+    return g;
+  }
+  const muren = {
+    achter: muur(W, steen, [], false),
+    voor: muur(W, pleister, [{x0:2,x1:3.9,y0:1.15,y1:2.95},{x0:7.05,x1:8.95,y0:1.15,y1:2.95},{x0:12.1,x1:14,y0:1.15,y1:2.95}], true),
+    links: muur(D, pleister, [{x0:1.1,x1:2.9,y0:0,y1:2.5,deur:true},{x0:5.6,x1:7.4,y0:1.15,y1:2.95}], true),
+    rechts: muur(D, pleister, [{x0:1.8,x1:3.8,y0:1.15,y1:2.95},{x0:6.2,x1:8.2,y0:1.15,y1:2.95}], true)
+  };
+  muren.achter.position.set(-W/2,0,-D/2);
+  muren.voor.position.set(W/2,0,D/2); muren.voor.rotation.y = Math.PI;
+  muren.links.position.set(-W/2,0,D/2); muren.links.rotation.y = Math.PI/2;
+  muren.rechts.position.set(W/2,0,-D/2); muren.rechts.rotation.y = -Math.PI/2;
+  Object.values(muren).forEach(m=>zaal.add(m));
+  /* hoekkolommen zodat de muren netjes sluiten */
+  for (const [x,z] of [[-W/2-T/2,-D/2-T/2],[W/2+T/2,-D/2-T/2],[-W/2-T/2,D/2+T/2],[W/2+T/2,D/2+T/2]]) { const k = mesh(doos(T,H,T), mat.muurkop, x, H/2, z, false); k.userData.hoek=[x,z]; zaal.add(k); }
+
+  /* balken en hanglampen */
+  const lampPlekken = [[-3,-1.4],[0,-1.4],[3,-1.4],[-3,1.9],[0,1.9],[3,1.9],[6,-1.4],[6,1.9]];
+  for (const [x,z] of lampPlekken){
+    zaal.add(mesh(new T3.CylinderGeometry(0.006,0.006,1.2,6), mat.zwart, x, H-0.6, z, false));
+    const kap = mesh(new T3.ConeGeometry(0.24,0.26,32,1,true), mat.kap, x, H-1.3, z); zaal.add(kap);
+    zaal.add(mesh(new T3.SphereGeometry(0.06,16,12), mat.lamp, x, H-1.38, z, false));
+  }
+  for (const [x,z] of [[-3,0.25],[3,0.25],[6,0.25]]) { const l = new T3.PointLight(0xffc98a, 14, 12, 2); l.position.set(x, H-1.45, z); zaal.add(l); }
+
+  /* bar met achterwand, flessen, tap en krukken */
+  zaal.add(mesh(doos(5.2,1.08,0.62), mat.walnoot, -4.6, 0.54, -3.3));
+  zaal.add(mesh(doos(5.4,0.05,0.78), mat.barblad, -4.6, 1.105, -3.27));
+  zaal.add(mesh(new T3.CylinderGeometry(0.025,0.025,5.2,12).rotateZ(Math.PI/2), mat.messing, -4.6, 0.22, -2.88));
+  zaal.add(mesh(doos(5.2,0.9,0.42), mat.walnoot, -4.6, 0.45, -4.68));
+  zaal.add(mesh(doos(5.2,0.04,0.48), mat.barblad, -4.6, 0.92, -4.66));
+  for (const y of [1.45,1.95]) zaal.add(mesh(doos(4.4,0.035,0.24), mat.eik, -4.6, y, -4.77));
+  { const R = rnd(11), fles = new T3.CylinderGeometry(0.035,0.04,0.28,12), hals = new T3.CylinderGeometry(0.013,0.03,0.09,10);
+    for (const y of [1.47,1.97]) for (let i=0;i<26;i++){ const m = flesKleuren[Math.floor(R()*flesKleuren.length)], x = -6.6 + i*0.16 + R()*0.03;
+      zaal.add(mesh(fles, m, x, y+0.155, -4.77)); zaal.add(mesh(hals, m, x, y+0.34, -4.77, false)); } }
+  for (let i=0;i<4;i++){ const x = -5.9 + i*0.5; zaal.add(mesh(new T3.CylinderGeometry(0.02,0.02,0.32,10), mat.chroom, x, 1.29, -3.45)); zaal.add(mesh(doos(0.04,0.05,0.12), mat.zwart, x, 1.45, -3.42)); }
+  for (let i=0;i<5;i++){ const x = -6.6 + i*1.0; zaal.add(mesh(new T3.CylinderGeometry(0.19,0.17,0.06,24), mat.walnoot, x, 0.76, -2.55)); zaal.add(mesh(new T3.CylinderGeometry(0.025,0.025,0.73,10), mat.zwart, x, 0.365, -2.55)); zaal.add(mesh(new T3.TorusGeometry(0.16,0.012,8,24).rotateX(Math.PI/2), mat.zwart, x, 0.28, -2.55, false)); }
+  { const l = new T3.PointLight(0xffb870, 8, 6, 2); l.position.set(-4.6, 2.3, -4.2); zaal.add(l); }
+  /* lichtsnoer boven de bar */
+  { const bol = new T3.SphereGeometry(0.035,10,8), n = 42, inst = new T3.InstancedMesh(bol, mat.lamp, n), m4 = new T3.Matrix4();
+    for (let i=0;i<n;i++){ const f=i/(n-1), x=-7.6+f*15.2, seg=(f*6)%1, y=H-0.42-0.32*Math.sin(Math.PI*seg); m4.makeTranslation(x, y, -D/2+0.12); inst.setMatrixAt(i,m4); }
+    inst.position.set(W/2, 0, D/2); muren.achter.add(inst); }
+
+  /* licht */
+  scene.add(new T3.HemisphereLight(0xfff6ea, 0x5a4a3a, 0.55));
+  const zon = new T3.DirectionalLight(0xfff1de, 2.6);
+  zon.position.set(7, 14, 9); zon.castShadow = true;
+  zon.shadow.mapSize.set(2048,2048); zon.shadow.bias = -0.0004; zon.shadow.normalBias = 0.02;
+  Object.assign(zon.shadow.camera, {left:-12, right:12, top:12, bottom:-12, near:1, far:40});
+  scene.add(zon);
+
+  const meubels = new T3.Group(); zaal.add(meubels);
+  const geo = {
+    blad: doos(1.8,0.045,0.9), poot: doos(0.05,0.71,0.05),
+    zit: doos(0.42,0.04,0.42), rug: doos(0.42,0.36,0.03), stoelpoot: new T3.CylinderGeometry(0.016,0.016,0.45,8),
+    statafel: new T3.LatheGeometry([[0.001,0],[0.3,0],[0.3,0.02],[0.15,0.3],[0.11,0.55],[0.15,0.8],[0.37,1.07],[0.37,1.1],[0.001,1.1]].map(p=>new T3.Vector2(p[0],p[1])), 40),
+    lijf: new T3.CapsuleGeometry(0.19,0.9,6,14), hoofd: new T3.SphereGeometry(0.105,18,14)
+  };
+  function bouwMeubels(){
+    meubels.children.slice().forEach(c=>{ meubels.remove(c); if (c.isInstancedMesh) c.dispose(); else if (c.geometry && !Object.values(geo).includes(c.geometry)) c.geometry.dispose(); });
+    const delen = new Map();
+    const voeg = (g, m, matrix) => { const k = g.uuid+m.uuid; if (!delen.has(k)) delen.set(k,{g,m,lijst:[]}); delen.get(k).lijst.push(matrix); };
+    const M4 = (x,y,z,ry=0) => new T3.Matrix4().makeRotationY(ry).setPosition(x,y,z);
+    const ind = indeling();
+    if (S.opst==="tafel"){
+      let rest = ind.plaatsen;
+      for (let i=0;i<ind.eenheden;i++){
+        const tx = -4.5 + (i%PER_RIJ)*1.8 + 0.9, tz = TAFELRIJEN[Math.floor(i/PER_RIJ)] + 0.45, st = Math.min(6, rest); rest -= st;
+        voeg(geo.blad, mat.eik, M4(tx, 0.7375, tz));
+        for (const [dx,dz] of [[-0.82,-0.38],[0.82,-0.38],[-0.82,0.38],[0.82,0.38]]) voeg(geo.poot, mat.zwart, M4(tx+dx, 0.355, tz+dz));
+        for (let c=0;c<st;c++){
+          const voor = c%2===0, idx = Math.floor(c/2), cx = tx - 0.6 + idx*0.6, cz = voor ? tz+0.68 : tz-0.68, ry = voor ? 0 : Math.PI;
+          const basis = M4(cx, 0, cz, ry);
+          const deel = (g,m,x,y,z) => voeg(g, m, basis.clone().multiply(new T3.Matrix4().makeTranslation(x,y,z)));
+          deel(geo.zit, mat.walnoot, 0, 0.47, 0);
+          deel(geo.rug, mat.walnoot, 0, 0.72, 0.195);
+          for (const [px,pz] of [[-0.18,-0.18],[0.18,-0.18],[-0.18,0.18],[0.18,0.18]]) deel(geo.stoelpoot, mat.zwart, px, 0.225, pz);
+        }
+      }
+    } else {
+      const df = mesh(new T3.BoxGeometry(6,0.02,4.4), mat.dans, 4, 0.012, -1.8, false); meubels.add(df);
+      const booth = mesh(doos(1.7,1.0,0.6), mat.speaker, 4, 0.5, -4.55); meubels.add(booth);
+      meubels.add(mesh(doos(1.9,0.04,0.7), mat.barblad, 4, 1.02, -4.55));
+      for (const x of [2.3,5.7]){ meubels.add(mesh(new T3.CylinderGeometry(0.02,0.02,1.3,8), mat.zwart, x, 0.65, -4.4)); meubels.add(mesh(doos(0.36,0.55,0.32), mat.speaker, x, 1.55, -4.4)); }
+      let rest = ind.plaatsen;
+      for (let i=0;i<ind.eenheden;i++){
+        const [x,z] = STATAFELS[i], st = Math.min(8, rest); rest -= st;
+        voeg(geo.statafel, mat.stof, M4(x,0,z));
+        for (let m=0;m<st;m++){ const a = (m/8)*Math.PI*2 + 0.35 + i*0.7, px = x+Math.cos(a)*0.66, pz = z+Math.sin(a)*0.66;
+          voeg(geo.lijf, mat.mens, M4(px, 0.67, pz)); voeg(geo.hoofd, mat.huid, M4(px, 1.42, pz)); }
+      }
+    }
+    const KLEDING = [0x2b3442,0x3a3a3c,0x6b5b4b,0x5c2a2e,0x8a8f96,0x26384f,0xb8a68e,0x4a5a48].map(c=>new T3.Color(c)), HUID = [0xe8c4a8,0xd9a88a,0xb98466,0x8a5a3f,0xf1d3bd].map(c=>new T3.Color(c));
+    for (const {g,m,lijst} of delen.values()){ const inst = new T3.InstancedMesh(g, m, lijst.length); lijst.forEach((mx,i)=>{ inst.setMatrixAt(i,mx); if (m===mat.mens) inst.setColorAt(i, KLEDING[(i*5+3)%KLEDING.length]); if (m===mat.huid) inst.setColorAt(i, HUID[(i*3+1)%HUID.length]); }); inst.castShadow = true; inst.receiveShadow = true; meubels.add(inst); }
+  }
+  bouwMeubels();
+
+  const beginbeeld = () => { const smal = host.clientWidth < 640; cam.position.set(smal?14:10.5, smal?14:8.5, smal?20:12.5); ctl.target.set(0, 0.6, 0); ctl.update(); };
+  beginbeeld();
+  const maat = () => { const w = host.clientWidth, h = host.clientHeight; r.setSize(w, h, false); cam.aspect = w/h; cam.updateProjectionMatrix(); };
+  const ro = new ResizeObserver(maat); ro.observe(host); maat();
+  let zichtbaar = true;
+  const io = new IntersectionObserver(e => { zichtbaar = e[0].isIntersecting; }); io.observe(host);
+  const p = cam.position;
+  const loop = () => {
+    V.raf = requestAnimationFrame(loop);
+    if (!zichtbaar || document.hidden) return;
+    ctl.update();
+    muren.voor.visible = p.z < D/2; muren.achter.visible = p.z > -D/2; muren.links.visible = p.x > -W/2; muren.rechts.visible = p.x < W/2;
+    zaal.children.forEach(c => { if (c.userData.hoek){ const [x,z]=c.userData.hoek; c.visible = !((z>0 && p.z>D/2) || (z<0 && p.z<-D/2) || (x>0 && p.x>W/2) || (x<0 && p.x<-W/2)); } });
+    r.render(scene, cam);
+  };
+  V = {r, ctl, ro, io, raf:0, bouwMeubels, beginbeeld};
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) ctl.autoRotate = false;
+  loop();
+}
+
+/* ---------- Iconen (zelf getekend) ---------- */
+const I = {
+  bel:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>`,
+  bak:`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 13h5l1.5 3h5l1.5-3h5"/><path d="M5.5 5h13L21 13v6H3v-6z"/></svg>`,
+  kal:`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>`,
+  knop:`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>`,
+  draai:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg>`,
+  oog:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/></svg>`
+};
+
+/* ---------- Gast ---------- */
+function gastSkelet(){
+  return `<section class="held" aria-labelledby="h1">
+    <div class="wrap held-kop">
+      <div><p class="bovenkop">Feestzaal, tot ${ZAAK.capTafel} gasten aan tafel of ${ZAAK.capStaand} staand</p><h1 id="h1">Plan je feest</h1></div>
+      <p class="lead">Kijk rond in de zaal, kies je datum en zie meteen wat je feest ongeveer kost. Je hoort ${ZAAK.reactie} van ons.</p>
+    </div>
+    <div class="wrap viewer-plek">
+      <div class="viewer" id="viewer"><p class="laden">3D-zaal laden…</p></div>
+      <div class="v-balk">
+        <span class="seg" role="group" aria-label="Opstelling" id="r-opst"></span>
+        <span class="gasten"><label for="aantalR">Gasten</label>
+          <button type="button" data-aantal="-5" aria-label="5 gasten minder">&minus;</button><output id="r-aantal" for="aantalR" class="num"></output><button type="button" data-aantal="5" aria-label="5 gasten meer">+</button>
+          <input type="range" id="aantalR" min="10" max="150" step="5" aria-label="Aantal gasten"></span>
+        <button type="button" class="v-knop" data-draaien="1" aria-pressed="${S.draaien}">${I.draai}Draaien</button>
+        <button type="button" class="v-knop" data-beeld="1">${I.oog}Beginbeeld</button>
+      </div>
+    </div>
+    <div class="wrap v-onder"><div id="r-meter" aria-live="polite"></div><p class="klein" style="margin:0">Voorbeeldzaal van 16 bij 10 meter. Sleep om rond te draaien. Klik in de zaal en scroll, of knijp met twee vingers, om te zoomen.</p></div>
+  </section>
+  <div class="wrap"><div class="boek"><div>
+    <section class="stap" aria-labelledby="k1"><div class="stap-kop"><span class="nr">Stap 1 van 4</span><h2 id="k1">Wat vier je?</h2></div><div id="r-soort"></div></section>
+    <section class="stap" aria-labelledby="k2"><div class="stap-kop"><span class="nr">Stap 2 van 4</span><h2 id="k2">Wanneer?</h2><p>De zaak houdt deze agenda zelf bij. Een datum is pas vast na hun bevestiging.</p></div><div id="r-kal"></div></section>
+    <section class="stap" aria-labelledby="k3"><div class="stap-kop"><span class="nr">Stap 3 van 4</span><h2 id="k3">Arrangement</h2><p id="r-arr-uitleg"></p></div><ul class="arr" id="r-arr"></ul></section>
+    <section class="stap" id="gegevens" aria-labelledby="k4"><div class="stap-kop"><span class="nr">Stap 4 van 4</span><h2 id="k4">Je gegevens</h2><p>Allergieën en dieetwensen vragen we later, als het aantal vaststaat.</p></div>
+      <form id="form" novalidate><div class="velden">
+        <div><label for="naam">Naam</label><input id="naam" type="text" autocomplete="name"></div>
+        <div><label for="tel">Telefoon</label><input id="tel" type="tel" autocomplete="tel"></div>
+        <div class="breed"><label for="email">E-mail</label><input id="email" type="email" autocomplete="email"></div>
+        <div class="breed"><label for="opm">Nog iets wat de zaak moet weten?</label><textarea id="opm" placeholder="Bijvoorbeeld: muziek, een taart, kinderen erbij"></textarea></div>
+        <div class="breed"><label class="vink"><input type="checkbox" id="akkoord"> <span>Ik ga akkoord dat de zaak mijn gegevens gebruikt om deze aanvraag te beantwoorden.</span></label></div>
+      </div>
+      <p style="margin:20px 0 0"><button class="knop" type="submit">Aanvraag versturen</button></p>
+      <div id="r-fout"></div></form></section>
+  </div><aside class="bon" id="r-bon" aria-labelledby="bonKop"></aside></div></div>`;
+}
+
+const mist = () => [!S.soort&&"wat je viert", !S.datum&&"een datum", !S.dagdeel&&"een dagdeel", !S.arr&&"een arrangement"].filter(Boolean);
+
+function vulGast(focusSel){
+  const zet = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
+  zet("r-opst", [["tafel","Aan tafel"],["staand","Staand"]].map(([k,l])=>`<button type="button" data-opst="${k}" aria-pressed="${S.opst===k}">${l}</button>`).join(""));
+  document.getElementById("r-aantal").textContent = S.aantal;
+  const r = document.getElementById("aantalR"); if (document.activeElement!==r) r.value = S.aantal;
+  const ind = indeling(), c = cap(), past = S.aantal <= c;
+  const tekst = past ? `${ind.tekst}. Nog plek voor ${c - S.aantal}.` : S.opst==="tafel" && S.aantal<=ZAAK.capStaand ? `${S.aantal} gasten past niet aan tafel. Staand passen er ${ZAAK.capStaand}.` : `${S.aantal} gasten is meer dan de zaal aankan. Vraag gerust aan, dan denkt de zaak mee.`;
+  zet("r-meter", `<p class="meter${past?"":" vol"}"><span class="balk${past?"":" vol"}"><i style="width:${Math.min(100, S.aantal/c*100).toFixed(1)}%"></i></span>${tekst}</p>`);
+  zet("r-soort", `<div class="soorten" role="group" aria-label="Soort feest">${SOORTEN.map(s=>`<button type="button" class="soort" data-soort="${s.id}" aria-pressed="${S.soort===s.id}"><b>${s.label}</b><span>${s.sub}</span></button>`).join("")}</div>
+    ${S.soort==="koffietafel"?`<p class="tip">Voor een koffietafel kun je ook direct bellen: [[AANLEVEREN: telefoonnummer zaak]].</p>`:""}`);
+  zet("r-kal", kalender());
+  const zicht = ARR.filter(a => !S.soort || a.soorten.includes(S.soort));
+  zet("r-arr-uitleg", (S.prijsModus==="pp" ? "Prijzen per persoon, inclusief btw." : "Een prijs op maat volgt na je aanvraag.") + " Alles is aan te passen in overleg.");
+  zet("r-arr", zicht.map(a=>{ const niet = S.dagdeel && !a.dagdelen.includes(S.dagdeel), n = Math.max(S.aantal,a.min);
+    const prijs = S.prijsModus==="geen" ? `<span class="klein">Prijs na aanvraag</span>` : S.prijsModus==="vanaf" ? `vanaf ${euro(a.pp)}<small>per persoon</small>` : `${euro(a.pp)}<small>p.p., <span class="num">${euro(n*a.pp)}</span> voor ${n}</small>`;
+    return `<li><button type="button" data-arr="${a.id}" aria-pressed="${S.arr===a.id}" ${niet?"disabled":""}><span class="rondje" aria-hidden="true"></span>
+      <span><span class="naam">${a.naam}</span><span class="oms">${a.oms}${niet?" Alleen in de "+a.dagdelen.join(" of ")+".":""}${S.aantal<a.min?` Vanaf ${a.min} gasten.`:""}</span></span><span class="prijs">${prijs}</span></button></li>`; }).join(""));
+  zet("r-bon", bon());
+  zet("r-fout", (S.fout?`<p class="fout" role="alert">${esc(S.fout)}</p>`:"") + (mist().length ? `<p class="klein" style="margin:10px 0 0">Nog te kiezen: ${mist().join(", ")}.</p>` : ""));
+  zet("r-mbalk", mbalk());
+  if (focusSel){ const el = document.querySelector(focusSel); if (el) el.focus({preventScroll:true}); }
+}
+
+function kalender(){
+  const t = vandaag(), eerste = new Date(t.getFullYear(), t.getMonth()+S.maand, 1);
+  const start = (eerste.getDay()+6)%7, dagen = new Date(eerste.getFullYear(), eerste.getMonth()+1, 0).getDate();
+  let cel = ["ma","di","wo","do","vr","za","zo"].map(w=>`<div class="wd" aria-hidden="true">${w}</div>`).join("");
+  for (let i=0;i<start;i++) cel += `<div></div>`;
+  for (let d=1; d<=dagen; d++){
+    const dt = new Date(eerste.getFullYear(), eerste.getMonth(), d), s = iso(dt), weg = dt < plusDagen(t,1);
+    const m = status(s,"middag"), a = status(s,"avond"), vol = m==="bezet" && a==="bezet";
+    cel += `<button type="button" class="dag${vol?" vol":""}" data-dag="${s}" aria-pressed="${S.datum===s}" ${weg?"disabled":""} aria-label="${weg?lang(s)+", niet meer te kiezen":`${lang(s)}: middag ${m}, avond ${a}`}">
+      <span class="n">${d}</span>${weg?"":`<span class="balkjes" aria-hidden="true"><i class="s-${m}"></i><i class="s-${a}"></i></span>`}</button>`;
+  }
+  let dd = "";
+  if (S.datum) dd = `<div class="dagdelen" role="group" aria-label="Kies een dagdeel">` + ["middag","avond"].map(k=>{ const st = status(S.datum,k);
+    const u = st==="vrij" ? "Vrij" : st==="optie" ? "Optie van een ander. Vraag gerust aan." : "Bezet";
+    return `<button type="button" class="dagdeel" data-dagdeel="${k}" aria-pressed="${S.dagdeel===k}" ${st==="bezet"?"disabled":""}><b>${DAGDELEN[k]}</b><span class="st ${st}">${u}</span></button>`; }).join("") + `</div>`;
+  return `<div class="maandkop"><button type="button" class="pijl" data-maand="-1" ${S.maand<=0?"disabled":""} aria-label="Vorige maand">&larr;</button>
+    <h3 aria-live="polite">${eerste.toLocaleDateString("nl-NL",{month:"long",year:"numeric"})}</h3><button type="button" class="pijl" data-maand="1" ${S.maand>=11?"disabled":""} aria-label="Volgende maand">&rarr;</button></div>
+    <div class="kal">${cel}</div>
+    <div class="legenda"><span><i class="s-vrij"></i>vrij</span><span><i class="s-optie"></i>optie</span><span><i class="s-bezet"></i>bezet</span><span>links middag, rechts avond</span></div>${dd}`;
+}
+
+function bon(){
+  const a = arrVan(S.arr), b = berekening(), v = x => x || `<span class="leeg">nog kiezen</span>`;
+  let tot = `<p class="klein" style="margin:16px 0 0">Kies een arrangement, dan zie je hier wat het ongeveer kost.</p>`;
+  if (a && S.prijsModus==="pp") tot = `<div class="totaal"><div class="klein">Indicatie</div><div class="bedrag num">${euro(b.totaal)}</div>
+    <ul>${b.regels.map(r=>`<li><span>${r[0]}</span><span class="num">${euro(r[1])}</span></li>`).join("")}</ul>
+    <p>Onder voorbehoud. Drankjes buiten het arrangement reken je na afloop af.</p></div>`;
+  else if (a && S.prijsModus==="vanaf") tot = `<div class="totaal"><div class="klein">Vanaf</div><div class="bedrag">${euro(a.pp)}</div><p>per persoon. Je krijgt een prijs op maat na je aanvraag.</p></div>`;
+  else if (a) tot = `<div class="totaal"><p>Je krijgt een prijs op maat na je aanvraag.</p></div>`;
+  return `<h2 id="bonKop">Je aanvraag</h2><dl>
+    <dt>Feest</dt><dd>${v(esc(soortVan(S.soort).label))}</dd>
+    <dt>Gasten</dt><dd>${S.aantal}, ${opstTekst(S.opst)}</dd>
+    <dt>Datum</dt><dd>${v(S.datum && kort(S.datum))}</dd>
+    <dt>Dagdeel</dt><dd>${v(S.dagdeel && (S.dagdeel==="middag"?"Middag":"Avond"))}</dd>
+    <dt>Arrangement</dt><dd>${v(a && a.naam)}</dd></dl>${tot}`;
+}
+
+function mbalk(){
+  if (S.view!=="gast" || S.verstuurd) return "";
+  const a = arrVan(S.arr), b = berekening();
+  const bedrag = a && S.prijsModus==="pp" ? euro(b.totaal) : a && S.prijsModus==="vanaf" ? "vanaf "+euro(a.pp) : `${S.aantal} gasten`;
+  const sub = [S.datum && kort(S.datum), S.dagdeel, a && a.naam].filter(Boolean).join(", ") || "Nog niets gekozen";
+  return `<div class="mbalk"><div><b class="num">${bedrag}</b><span>${esc(sub)}</span></div><a class="knop" href="#gegevens">Aanvragen</a></div>`;
+}
+
+function bevestiging(){
+  const v = S.verstuurd, a = arrVan(v.arr), optieTot = kort(iso(plusDagen(vandaag(),7)));
+  return `<div class="wrap"><section class="klaar"><div>
+    <p class="bovenkop">Aanvraag verstuurd</p>
+    <h1>Dank je, ${esc(voornaam(v.naam))}. Je aanvraag is binnen.</h1>
+    <p class="lead" style="margin-top:16px">Je krijgt een bevestiging per mail. ${ZAAK.naam} reageert ${ZAAK.reactie}.</p>
+    <ol class="volgorde">
+      <li><span>1</span><span><b>De zaak kijkt je aanvraag na</b> en stuurt een voorstel met prijs.</span></li>
+      <li><span>2</span><span><b>Akkoord? Dan komt er een optie</b> op je datum, bijvoorbeeld tot ${optieTot}.</span></li>
+      <li><span>3</span><span><b>Met de aanbetaling staat je datum vast.</b> Een week van tevoren geef je het precieze aantal en de dieetwensen door.</span></li>
+    </ol>
+    <p style="margin-top:28px;display:flex;flex-wrap:wrap;gap:10px"><button type="button" class="knop" data-naar="eigenaar">Bekijk wat de eigenaar ziet</button>
+    <button type="button" class="knop licht" id="opnieuw">Nieuwe aanvraag</button></p></div>
+    <div><p class="klein" style="margin:0 0 10px;font-weight:500">De bevestiging die de gast krijgt</p>
+    <div class="mail"><div class="van">Van: ${ZAAK.naam}<br>Aan: ${esc(v.email)}<br>Onderwerp: We hebben je aanvraag ontvangen</div>Hoi ${esc(voornaam(v.naam))},
+
+Bedankt voor je aanvraag. Dit hebben we genoteerd:
+
+${esc(soortVan(v.soort).label)}, ${v.aantal} gasten, ${opstTekst(v.opst)}
+${lang(v.datum)}, ${v.dagdeel}
+${esc(a.naam)}
+
+We laten ${ZAAK.reactie} van ons horen. Vragen? Antwoord gewoon op deze mail.
+
+Groet,
+${ZAAK.naam}</div></div></section></div>`;
+}
+
+/* ---------- Eigenaar ---------- */
+const PIL = {nieuw:"Nieuw", beantwoord:"Beantwoord", optie:"Optie", geboekt:"Geboekt", afgewezen:"Afgewezen"};
+const duur = ms => { const m = Math.round(ms/60000); return m<60 ? `${m} min` : `${Math.floor(m/60)} u ${m%60} min`; };
+const geleden = t => { const m = Math.round((Date.now()-t)/60000); return m<1 ? "zojuist" : m<60 ? `${m} min geleden` : m<48*60 ? `${Math.floor(m/60)} uur geleden` : `${Math.floor(m/1440)} dagen geleden`; };
+function tijdTekst(x){
+  if (x.status!=="nieuw") return `<span class="tijd">Binnen ${geleden(x.ontvangen)}</span>`;
+  const over = x.ontvangen + 2*3600e3 - Date.now();
+  if (over<=0) return `<span class="tijd laat">Ligt al ${geleden(x.ontvangen).replace(" geleden","")}. Herinnering verstuurd.</span>`;
+  return `<span class="tijd">Binnen ${geleden(x.ontvangen)}. Herinnering over ${duur(over)}.</span>`;
+}
+const indicatie = x => { const b = berekening(x); return b ? b.totaal : 0; };
+
+function appScherm(){
+  S.aanvragen.sort((a,b)=>b.ontvangen-a.ontvangen);
+  const nieuw = S.aanvragen.filter(x=>x.status==="nieuw"), laat = nieuw.filter(x=>Date.now()-x.ontvangen > 2*3600e3);
+  const x = S.aanvragen.find(a=>a.id===S.open);
+  let titel = "Aanvragen", inhoud = "";
+  if (S.tab==="aanvragen" && x){
+    titel = "Aanvraag";
+    const a = arrVan(x.arr), n = Math.max(x.aantal,a.min);
+    let paneel = "";
+    if (S.paneel==="antwoord") paneel = `<div class="paneel"><label for="antw" style="margin:0">Antwoord aan ${esc(voornaam(x.naam))}</label>
+      <textarea id="antw" rows="9">Hoi ${esc(voornaam(x.naam))},
+
+Leuk dat jullie bij ons willen vieren. ${lang(x.datum)} (${x.dagdeel}) is nog vrij.
+Voor ${n} gasten met ${a.naam.toLowerCase()} komt het op ${euro(indicatie(x))}.
+
+Zal ik een optie voor jullie zetten tot ${kort(iso(plusDagen(vandaag(),7)))}?
+
+Groet,
+${ZAAK.naam}</textarea>
+      <p class="klein" style="margin:0">De tekst staat al klaar. In de demo gaat er niets weg.</p>
+      <div class="acties"><button type="button" class="knop klein" data-actie="beantwoord">Versturen</button><button type="button" class="knop klein licht" data-actie="sluit">Annuleren</button></div></div>`;
+    if (S.paneel==="optie") paneel = `<div class="paneel"><div><label for="optieTot">Optie geldig tot</label><input id="optieTot" type="date" value="${iso(plusDagen(vandaag(),7))}"></div>
+      <div><label for="betaal">Betaallink voor de aanbetaling</label><input id="betaal" type="url" placeholder="Je eigen link, bijvoorbeeld van Tikkie"></div>
+      <p class="klein" style="margin:0">Twee dagen voor de vervaldatum krijg je een herinnering.</p>
+      <div class="acties"><button type="button" class="knop klein" data-actie="optie">Optie zetten</button><button type="button" class="knop klein licht" data-actie="sluit">Annuleren</button></div></div>`;
+    inhoud = `<div class="detail"><button type="button" class="terug" data-terug="1">&larr; Alle aanvragen</button>
+      <h3>${esc(x.naam)}</h3><span class="pil p-${x.status}">${PIL[x.status]}</span>
+      <dl><dt>Feest</dt><dd>${esc(soortVan(x.soort).label)}</dd>
+      <dt>Gasten</dt><dd>${x.aantal}, ${opstTekst(x.opst)}</dd>
+      <dt>Wanneer</dt><dd>${lang(x.datum)}, ${x.dagdeel}</dd>
+      <dt>Arrangement</dt><dd>${esc(a.naam)}</dd>
+      <dt>Indicatie</dt><dd class="num">${euro(indicatie(x))}</dd>
+      <dt>Contact</dt><dd style="overflow-wrap:anywhere">${esc(x.email)}${x.tel?"<br>"+esc(x.tel):""}</dd>
+      ${x.opm?`<dt>Opmerking</dt><dd style="font-weight:400">${esc(x.opm)}</dd>`:""}
+      ${x.optieTot?`<dt>Optie tot</dt><dd>${kort(x.optieTot)}</dd>`:""}
+      ${x.betaal?`<dt>Aanbetaling</dt><dd>Link meegestuurd</dd>`:""}
+      ${x.aanbetaald?`<dt>Aanbetaling</dt><dd>Ontvangen</dd>`:""}</dl>
+      ${x.status==="afgewezen"||x.status==="geboekt"||S.paneel ? "" : `<div class="acties">
+        <button type="button" class="knop klein" data-actie="toonAntwoord">Antwoord met prijs</button>
+        <button type="button" class="knop klein licht" data-actie="toonOptie">Optie geven</button>
+        <button type="button" class="knop klein licht" data-actie="geboekt">Geboekt</button>
+        <button type="button" class="knop klein licht" data-actie="afwijzen">Afwijzen</button></div>`}
+      ${paneel}</div>`;
+  } else if (S.tab==="aanvragen"){
+    const open = S.aanvragen.filter(a=>["nieuw","beantwoord","optie"].includes(a.status)).length;
+    inhoud = `${laat.length?`<p class="waarsch">${laat.length===1?"Eén aanvraag ligt":laat.length+" aanvragen liggen"} langer dan 2 uur.</p>`:""}
+      <div class="cijfers"><div><b>${nieuw.length}</b>nieuw</div><div><b>${open}</b>lopend</div><div><b>${S.aanvragen.filter(a=>a.status==="geboekt").length}</b>geboekt</div></div>
+      <ul class="lijst">${S.aanvragen.map(a=>`<li><button type="button" data-open="${a.id}"><span class="wie">${esc(a.naam)}</span><span class="pil p-${a.status}">${PIL[a.status]}</span>
+        <span class="wat">${esc(soortVan(a.soort).label)}, ${a.aantal} gasten, ${kort(a.datum)} ${a.dagdeel}</span>${tijdTekst(a)}</button></li>`).join("")}</ul>`;
+  } else if (S.tab==="kalender"){
+    titel = "Kalender";
+    const t = vandaag(), eerste = new Date(t.getFullYear(), t.getMonth()+S.kalMaand, 1), dagen = new Date(eerste.getFullYear(), eerste.getMonth()+1, 0).getDate();
+    let rijen = "";
+    for (let d=1; d<=dagen; d++){ const dt = new Date(eerste.getFullYear(), eerste.getMonth(), d); if (dt < t) continue;
+      const s = iso(dt);
+      rijen += `<li><span class="wk">${kort(s)}</span>${["middag","avond"].map(k=>{ const st=status(s,k);
+        return `<button type="button" class="tik ${st}" data-tik="${s}|${k}" aria-label="${kort(s)} ${k}: ${st}. Tik om te wijzigen">${k==="middag"?"Middag":"Avond"}: ${st}</button>`; }).join("")}</li>`; }
+    inhoud = `<p class="klein" style="margin:0 0 6px">Tik op een dagdeel om te wisselen tussen vrij, optie en bezet. De pagina voor gasten past zich meteen aan.</p>
+      <div class="maandkop"><button type="button" class="pijl" data-kalmaand="-1" ${S.kalMaand<=0?"disabled":""} aria-label="Vorige maand">&larr;</button>
+      <h3>${eerste.toLocaleDateString("nl-NL",{month:"long",year:"numeric"})}</h3><button type="button" class="pijl" data-kalmaand="1" ${S.kalMaand>=11?"disabled":""} aria-label="Volgende maand">&rarr;</button></div>
+      <ul class="kallijst">${rijen}</ul>`;
+  } else {
+    titel = "Instellingen";
+    inhoud = `<div class="instel"><div><label for="pm">Prijs op je pagina</label>
+      <select id="pm"><option value="pp" ${S.prijsModus==="pp"?"selected":""}>Prijs per persoon en een indicatie</option>
+      <option value="vanaf" ${S.prijsModus==="vanaf"?"selected":""}>Alleen een vanaf-prijs</option>
+      <option value="geen" ${S.prijsModus==="geen"?"selected":""}>Geen prijs, pas na de aanvraag</option></select>
+      <p class="klein">Kijk daarna als gast om het verschil te zien.</p></div>
+      <div><b>Arrangementen</b><ul class="kallijst" style="margin-top:6px">${ARR.map(a=>`<li style="grid-template-columns:1fr auto"><span>${a.naam}</span><span class="num">${euro(a.pp)} p.p.</span></li>`).join("")}</ul>
+      <p class="klein">In de echte versie pas je ze hier zelf aan.</p></div>
+      <div><b>Waar gasten de pagina vinden</b><p class="klein" style="margin-top:4px">Eén link voor de knop op je site, je Google-profiel en je Facebook-pagina.</p></div></div>`;
+  }
+  const push = nieuw[0] && S.tab==="aanvragen" && !x ? `<div class="push" role="status"><span class="ico">${I.bel}</span><span><small>Zaalagenda, ${geleden(nieuw[0].ontvangen)}</small><b>Nieuwe aanvraag: ${esc(nieuw[0].naam)}</b>${esc(soortVan(nieuw[0].soort).label)}, ${nieuw[0].aantal} gasten, ${kort(nieuw[0].datum)}</span></div>` : "";
+  const tabs = [["aanvragen","Aanvragen",I.bak],["kalender","Kalender",I.kal],["instellingen","Instellingen",I.knop]];
+  return `<div class="app"><div class="app-kop"><small>${ZAAK.naam}</small><h2>${titel}</h2></div>${push}
+    <div class="app-inhoud">${inhoud}</div>
+    <div class="tabbar" role="tablist">${tabs.map(([k,l,ic])=>`<button type="button" role="tab" data-tab="${k}" aria-selected="${S.tab===k}">${ic}${l}</button>`).join("")}</div></div>`;
+}
+function eigenaar(){
+  return `<div class="wrap eig"><div>
+    <p class="bovenkop">Voor de eigenaar</p>
+    <h1>Elke aanvraag op je telefoon</h1>
+    <p class="lead" style="margin-top:16px">Geen mails meer die ondersneeuwen. Alles wat binnenkomt staat in één lijst, met de status erbij.</p>
+    <ul class="punten">
+      <li><b>Melding</b> zodra er een aanvraag binnenkomt.</li>
+      <li><b>Herinnering</b> als een aanvraag 2 uur blijft liggen.</li>
+      <li><b>Antwoord met prijs</b> dat al klaarstaat, en een optie met vervaldatum en je eigen betaallink.</li>
+      <li><b>Kalender</b> die je met één tik bijwerkt. De pagina voor gasten past zich meteen aan.</li>
+    </ul></div>
+    <div class="telefoon">${appScherm()}</div></div>`;
+}
+
+/* ---------- Tekenen ---------- */
+const app = document.getElementById("app");
+document.getElementById("merkNaam").textContent = ZAAK.naam;
+document.getElementById("merkSub").textContent = ZAAK.sub;
+function teken(volledig, focusSel){
+  document.body.classList.toggle("eigenaar", S.view==="eigenaar");
+  document.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.view===S.view));
+  if (S.view==="gast" && !S.verstuurd){
+    if (volledig || !document.getElementById("viewer")){ stop3D(); app.innerHTML = gastSkelet(); vulGast(focusSel); start3D(); }
+    else vulGast(focusSel);
+  } else {
+    stop3D();
+    app.innerHTML = S.view==="gast" ? bevestiging() : eigenaar();
+    document.getElementById("r-mbalk").innerHTML = "";
+    if (focusSel){ const el = document.querySelector(focusSel); if (el) el.focus({preventScroll:true}); }
+  }
+  bewaar();
+}
+const herbouw3D = () => { if (V) V.bouwMeubels(); };
+const naarBoven = () => window.scrollTo({top:0, behavior:"instant"});
+const telBoven = () => { const t = document.querySelector(".app-inhoud"); if (t) t.scrollTop = 0; };
+
+document.addEventListener("click", e=>{
+  const b = e.target.closest("button"); if (!b) return;
+  const d = b.dataset;
+  if (d.view || d.naar){ S.view = d.view || d.naar; S.paneel=null; if (S.view==="gast") S.verstuurd=null; teken(true); naarBoven(); return; }
+  if (b.id==="reset"){ S = beginStatus(); teken(true); naarBoven(); return; }
+  if (b.id==="opnieuw"){ S.verstuurd=null; S.soort=S.datum=S.dagdeel=S.arr=null; S.aantal=60; S.opst="staand"; S.opstHand=false; teken(true); naarBoven(); return; }
+  if (d.opst){ S.opst=d.opst; S.opstHand=true; teken(false, `[data-opst="${d.opst}"]`); herbouw3D(); return; }
+  if (d.draaien){ S.draaien=!S.draaien; b.setAttribute("aria-pressed", S.draaien); if (V) V.ctl.autoRotate=S.draaien; bewaar(); return; }
+  if (d.beeld){ if (V) V.beginbeeld(); return; }
+  if (d.soort){ S.soort=d.soort; const so=soortVan(d.soort), oud=S.opst; if (!S.opstHand && so.opst) S.opst=so.opst;
+    const a=arrVan(S.arr); if (a && !a.soorten.includes(S.soort)) S.arr=null; teken(false, `[data-soort="${d.soort}"]`); if (oud!==S.opst) herbouw3D(); return; }
+  if (d.aantal){ S.aantal = Math.min(150, Math.max(10, S.aantal + Number(d.aantal))); teken(false, `[data-aantal="${d.aantal}"]`); herbouw3D(); return; }
+  if (d.maand){ S.maand += Number(d.maand); teken(false, `[data-maand="${d.maand}"]`); return; }
+  if (d.dag){ S.datum=d.dag; if (S.dagdeel && status(S.datum,S.dagdeel)==="bezet") S.dagdeel=null; teken(false, `[data-dag="${d.dag}"]`); return; }
+  if (d.dagdeel){ S.dagdeel=d.dagdeel; const a=arrVan(S.arr); if (a && !a.dagdelen.includes(S.dagdeel)) S.arr=null; teken(false, `[data-dagdeel="${d.dagdeel}"]`); return; }
+  if (d.arr){ S.arr=d.arr; teken(false, `[data-arr="${d.arr}"]`); return; }
+  if (d.tab){ S.tab=d.tab; S.open=null; S.paneel=null; teken(true, `[data-tab="${d.tab}"]`); telBoven(); return; }
+  if (d.open){ S.open=d.open; S.paneel=null; teken(true, "[data-terug]"); telBoven(); return; }
+  if (d.terug){ const was=S.open; S.open=null; S.paneel=null; teken(true, `[data-open="${was}"]`); return; }
+  if (d.kalmaand){ S.kalMaand += Number(d.kalmaand); teken(true, `[data-kalmaand="${d.kalmaand}"]`); return; }
+  if (d.tik){ const volg={vrij:"optie",optie:"bezet",bezet:"vrij"}; const [s,k]=d.tik.split("|"); S.over[d.tik]=volg[status(s,k)]; teken(true, `[data-tik="${d.tik}"]`); return; }
+  if (d.actie){
+    const x = S.aanvragen.find(a=>a.id===S.open); if (!x) return;
+    const sleutel = x.datum+"|"+x.dagdeel;
+    if (d.actie==="toonAntwoord") S.paneel="antwoord";
+    else if (d.actie==="toonOptie") S.paneel="optie";
+    else if (d.actie==="sluit") S.paneel=null;
+    else if (d.actie==="beantwoord"){ x.status="beantwoord"; S.paneel=null; }
+    else if (d.actie==="optie"){ x.status="optie"; x.optieTot=document.getElementById("optieTot").value||iso(plusDagen(vandaag(),7)); x.betaal=!!document.getElementById("betaal").value; S.over[sleutel]="optie"; S.paneel=null; }
+    else if (d.actie==="geboekt"){ x.status="geboekt"; S.over[sleutel]="bezet"; S.paneel=null; }
+    else if (d.actie==="afwijzen"){ x.status="afgewezen"; S.paneel=null; }
+    teken(true, S.paneel ? (S.paneel==="antwoord"?"#antw":"#optieTot") : "[data-terug]");
+  }
+});
+let schuifTimer = 0;
+document.addEventListener("input", e=>{
+  if (e.target.id==="aantalR"){ S.aantal = Number(e.target.value); vulGast(); bewaar(); clearTimeout(schuifTimer); schuifTimer = setTimeout(herbouw3D, 60); }
+});
+document.addEventListener("change", e=>{
+  if (e.target.id==="pm"){ S.prijsModus=e.target.value; teken(true, "#pm"); }
+});
+document.addEventListener("submit", e=>{
+  if (e.target.id!=="form") return;
+  e.preventDefault();
+  const v = id => document.getElementById(id).value.trim();
+  const nodig = [...mist(), !v("naam")&&"je naam", !/^\S+@\S+\.\S+$/.test(v("email"))&&"een geldig e-mailadres", !document.getElementById("akkoord").checked&&"het vinkje"].filter(Boolean);
+  if (nodig.length){ S.fout = "Nog nodig: "+nodig.join(", ")+"."; vulGast(); return; }
+  S.fout = "";
+  const nieuw = {id:"a"+Date.now(), naam:v("naam"), email:v("email"), tel:v("tel"), soort:S.soort, aantal:S.aantal, opst:S.opst, datum:S.datum, dagdeel:S.dagdeel, arr:S.arr, opm:v("opm"), status:"nieuw", ontvangen:Date.now()};
+  S.aanvragen.unshift(nieuw); S.verstuurd = nieuw; S.tab="aanvragen"; S.open=null;
+  teken(true); naarBoven();
+});
+teken(true);
+}
+</script>
+</body>
+</html>
